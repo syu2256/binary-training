@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>進数変換トレーニング</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f3f6fb}
+*{box-sizing:border-box}body{margin:0;padding:22px}.wrap{max-width:850px;margin:auto}
+header{margin:8px 0 20px}h1{font-size:clamp(1.5rem,4vw,2.1rem);margin:0 0 6px}p{line-height:1.65}
+.muted{color:#64748b}.panel{background:white;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 4px 18px #0f172a08}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{display:block;font-weight:650;margin:8px 0 6px}
+select,input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:white;font-size:1rem;color:inherit}
+button{border:0;border-radius:10px;padding:11px 16px;background:#e2e8f0;color:#172033;font-weight:700;cursor:pointer}
+button.primary{background:#2457d6;color:white}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.topline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.tag{display:inline-block;padding:5px 10px;border-radius:999px;background:#e8efff;color:#204db7;font-size:.85rem;font-weight:700}
+.question{font-size:clamp(1.3rem,4vw,2rem);font-weight:800;margin:16px 0;overflow-wrap:anywhere}
+.answerbox{background:#f8fafc;border-radius:12px;padding:15px;margin-top:14px}
+.feedback{margin-top:13px;padding:13px;border-radius:10px;line-height:1.7}
+.good{background:#eaf8ef;color:#176437}.bad{background:#fff0ef;color:#a32b22}.explain{background:#f1f5f9;padding:13px;border-radius:10px;white-space:pre-wrap;line-height:1.75;margin-top:10px}
+.progress{height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:12px}.bar{height:100%;background:#2457d6;width:0;transition:width .2s}
+.stats{display:flex;gap:16px;flex-wrap:wrap;color:#475569;font-size:.95rem}.stats b{color:#172033}
+.hidden{display:none!important}
+footer{color:#64748b;font-size:.85rem;margin:20px 0}
+@media(max-width:520px){body{padding:13px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <span class="tag">基本情報技術者試験・進数変換対策</span>
+ <h1>進数変換トレーニング</h1>
+ <p class="muted">問題を解いて、答え合わせ。間違えた問題は解説で考え方を確認できます。</p>
+</header>
+
+<section class="panel" id="settings">
+ <h2>出題設定</h2>
+ <div class="grid">
+  <div><label for="topic">練習する分野</label>
+   <select id="topic">
+    <option value="all">すべてから出題</option>
+    <option value="b2d">2進数 → 10進数</option>
+    <option value="d2b">10進数 → 2進数</option>
+    <option value="h2d">16進数 → 10進数</option>
+    <option value="d2h">10進数 → 16進数</option>
+    <option value="b2h">2進数 → 16進数</option>
+    <option value="h2b">16進数 → 2進数</option>
+    <option value="bf">2進数の小数 → 10進数</option>
+    <option value="df">10進数の小数 → 2進数</option>
+   </select>
+  </div>
+  <div><label for="level">難易度</label>
+   <select id="level"><option value="easy">初級</option><option value="normal" selected>標準</option><option value="hard">応用</option></select>
+  </div>
+  <div><label for="count">問題数</label>
+   <select id="count"><option>5</option><option selected>10</option><option>20</option></select>
+  </div>
+ </div>
+ <p class="muted">小数問題は、答えが有限桁で表せるものを中心に出題します。小数の答えは、末尾の0を省略しても正解です。</p>
+ <div class="actions"><button class="primary" id="start">練習スタート</button></div>
+</section>
+
+<section class="panel hidden" id="quiz">
+ <div class="topline">
+  <span class="tag" id="category">分野</span>
+  <span class="muted" id="number">1 / 10 問</span>
+ </div>
+ <div class="progress"><div class="bar" id="bar"></div></div>
+ <div class="question" id="question">問題</div>
+ <div class="answerbox">
+  <label for="answer">答えを入力</label>
+  <input id="answer" placeholder="答えを入力（例：101101、45、2D）" autocomplete="off" spellcheck="false">
+  <p class="muted" id="answerHint">英字は大文字・小文字どちらでもOK。</p>
+  <div class="actions">
+   <button class="primary" id="check">答え合わせ</button>
+   <button id="hint">ヒントを見る</button>
+   <button id="next" class="hidden">次の問題</button>
+  </div>
+  <div id="feedback" aria-live="polite"></div>
+  <div id="explanation" class="hidden"></div>
+ </div>
+</section>
+
+<section class="panel hidden" id="finish">
+ <h2>おつかれさま！</h2>
+ <div class="question" id="finalScore"></div>
+ <p id="finalMessage"></p>
+ <div class="stats"><span>正解：<b id="correctCount">0</b></span><span>問題数：<b id="totalCount">0</b></span><span>正答率：<b id="rate">0%</b></span></div>
+ <div class="actions"><button class="primary" id="retry">同じ設定でもう一度</button><button id="back">設定に戻る</button></div>
+</section>
+<footer>このアプリはブラウザ内だけで動作します。入力内容や解答履歴は外部へ送信しません。</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const topics=['b2d','d2b','h2d','d2h','b2h','h2b','bf','df'];
+const names={b2d:'2進数 → 10進数',d2b:'10進数 → 2進数',h2d:'16進数 → 10進数',d2h:'10進数 → 16進数',b2h:'2進数 → 16進数',h2b:'16進数 → 2進数',bf:'2進数の小数 → 10進数',df:'10進数の小数 → 2進数'};
+let questions=[],index=0,correct=0,answered=false,lastSettings=null;
+const rand=n=>Math.floor(Math.random()*n);
+const choose=a=>a[rand(a.length)];
+const pad=(s,n)=>s.padStart(n,'0');
+function makeQuestion(type,level){
+ const max=level==='easy'?31:level==='normal'?255:4095;
+ let n=rand(max)+1, s, answer, hint, explanation, question;
+ if(type==='b2d'){
+  s=n.toString(2);answer=String(n);
+  question=`${s}₂ を10進数に変換すると？`;
+  hint='右端から順に、1、2、4、8、16…を掛けて足し合わせます。';
+  explanation=[...s].reverse().map((v,i)=>`${v} × ${2**i}`).join(' + ')+' = '+n;
+ }else if(type==='d2b'){
+  answer=n.toString(2);question=`${n}₁₀ を2進数に変換すると？`;
+  hint='2で割り続け、余りを下から上に読みます。';
+  let x=n,rows=[];while(x>0){rows.push(`${x} ÷ 2 = ${Math.floor(x/2)} 余り ${x%2}`);x=Math.floor(x/2)}
+  explanation=rows.join('\n')+'\n余りを下から読むと '+answer;
+ }else if(type==='h2d'){
+  s=n.toString(16).toUpperCase();answer=String(n);question=`${s}₁₆ を10進数に変換すると？`;
+  hint='右端から16⁰、16¹、16²…を掛けます。A〜Fは10〜15です。';
+  explanation=[...s].reverse().map((v,i)=>`${v} × 16^${i}`).join(' + ')+' = '+n;
+ }else if(type==='d2h'){
+  answer=n.toString(16).toUpperCase();question=`${n}₁₀ を16進数に変換すると？`;
+  hint='16で割った余りを下から上に読みます。10〜15はA〜Fです。';
+  let x=n,rows=[];while(x>0){let r=x%16;rows.push(`${x} ÷ 16 = ${Math.floor(x/16)} 余り ${r.toString(16).toUpperCase()}`);x=Math.floor(x/16)}
+  explanation=rows.join('\n')+'\n余りを下から読むと '+answer;
+ }else if(type==='b2h'){
+  n=level==='easy'?rand(256):level==='normal'?rand(4096):rand(65536);
+  s=n.toString(2);answer=n.toString(16).toUpperCase();question=`${s}₂ を16進数に変換すると？`;
+  hint='右から4桁ずつ区切り、それぞれを16進数1桁にします。';
+  explanation=pad(s,Math.ceil(s.length/4)*4).replace(/.{4}/g,'$& ').trim()+'（4桁ずつ）\n'+answer;
+ }else if(type==='h2b'){
+  n=level==='easy'?rand(256):level==='normal'?rand(4096):rand(65536);
+  s=n.toString(16).toUpperCase();answer=n.toString(2);question=`${s}₁₆ を2進数に変換すると？`;
+  hint='16進数の各桁を、4桁の2進数に置き換えます。';
+  explanation=[...s].map(c=>`${c} → ${parseInt(c,16).toString(2).padStart(4,'0')}`).join('\n')+'\n答え：'+answer;
+ }else if(type==='bf'){
+  const denom=choose([2,4,8,16]);const numerator=rand(denom-1)+1;
+  const frac=numerator/denom;const bits=frac.toString(2).split('.')[1]||'0';
+  // Generate exact binary fractional representation from numerator / power-of-two denominator.
+  let rem=numerator, out='';for(let i=0;i<Math.log2(denom);i++){rem*=2;if(rem>=denom){out+='1';rem-=denom}else out+='0'}
+  s='0.'+out;answer=String(frac);question=`${s}₂ を10進数に変換すると？`;
+  hint='小数点の右は 1/2、1/4、1/8、1/16… の位です。';
+  explanation=[...out].map((v,i)=>`${v} × 1/${2**(i+1)}`).join(' + ')+' = '+frac;
+ }else{
+  const denom=choose([2,4,8,16]);const numerator=rand(denom-1)+1;const frac=numerator/denom;
+  let rem=numerator,out='';for(let i=0;i<Math.log2(denom);i++){rem*=2;if(rem>=denom){out+='1';rem-=denom}else out+='0'}
+  answer='0.'+out;question=`${frac}₁₀ を2進数に変換すると？`;
+  hint='小数に2を掛け、整数部分を順番に並べます。';
+  let x=frac,rows=[];for(let i=0;i<Math.log2(denom);i++){x*=2;let bit=Math.floor(x);rows.push(`${x/2} × 2 = ${x} → 整数部分 ${bit}`);x-=bit}
+  explanation=rows.join('\n')+'\n整数部分を上から読むと '+answer;
+ }
+ return {type,question,answer,hint,explanation};
+}
+function start(){
+ lastSettings={topic:$('topic').value,level:$('level').value,count:Number($('count').value)};
+ const pool=lastSettings.topic==='all'?topics:[lastSettings.topic];
+ questions=Array.from({length:lastSettings.count},()=>makeQuestion(choose(pool),lastSettings.level));
+ index=0;correct=0;
+ $('settings').classList.add('hidden');$('finish').classList.add('hidden');$('quiz').classList.remove('hidden');
+ showQuestion();
+}
+function showQuestion(){
+ const q=questions[index];answered=false;
+ $('category').textContent=names[q.type];$('number').textContent=`${index+1} / ${questions.length} 問`;
+ $('bar').style.width=`${index/questions.length*100}%`;
+ $('question').textContent=q.question;$('answer').value='';$('answer').disabled=false;
+ $('feedback').innerHTML='';$('explanation').classList.add('hidden');$('explanation').textContent='';
+ $('check').classList.remove('hidden');$('check').disabled=false;$('next').classList.add('hidden');
+ $('answerHint').textContent=q.type==='h2d'||q.type==='d2h'||q.type==='b2h'||q.type==='h2b'?'16進数のA〜Fは大文字・小文字どちらでもOK。':'答えを入力してください。';
+ $('answer').focus();
+}
+function normalize(s){return s.trim().replace(/\s+/g,'').replace(/,/g,'').toUpperCase().replace(/^0+(?=\d)/,'')}
+function check(){
+ if(answered)return;
+ const q=questions[index],user=normalize($('answer').value),expected=normalize(q.answer);
+ if(!user){$('feedback').innerHTML='<div class="feedback bad">答えを入力してね。</div>';return}
+ answered=true;$('answer').disabled=true;$('check').classList.add('hidden');$('next').classList.remove('hidden');
+ if(user===expected){correct++;$('feedback').innerHTML='<div class="feedback good"><b>正解！</b> その調子！</div>'}
+ else{$('feedback').innerHTML=`<div class="feedback bad"><b>不正解</b><br>正解は <b>${q.answer}</b> です。</div>`}
+ $('explanation').textContent='【解説】\n'+q.explanation;$('explanation').classList.remove('hidden');
+ $('bar').style.width=`${(index+1)/questions.length*100}%`;
+ $('next').textContent=index===questions.length-1?'結果を見る':'次の問題';
+}
+function next(){if(index<questions.length-1){index++;showQuestion()}else finish()}
+function finish(){
+ $('quiz').classList.add('hidden');$('finish').classList.remove('hidden');
+ const rate=Math.round(correct/questions.length*100);
+ $('finalScore').textContent=`${correct} / ${questions.length} 問正解`;
+ $('finalMessage').textContent=rate===100?'全問正解！すばらしい！':rate>=70?'いい感じ！間違えた問題の解説を復習してみよう。':'解説を見直して、もう一度挑戦してみよう！';
+ $('correctCount').textContent=correct;$('totalCount').textContent=questions.length;$('rate').textContent=rate+'%';
+}
+$('start').onclick=start;$('check').onclick=check;$('next').onclick=next;$('hint').onclick=()=>{$('feedback').innerHTML=`<div class="feedback">${questions[index].hint}</div>`};
+$('answer').addEventListener('keydown',e=>{if(e.key==='Enter'){if(answered)next();else check()}});
+$('retry').onclick=()=>{if(lastSettings){$('topic').value=lastSettings.topic;$('level').value=lastSettings.level;$('count').value=String(lastSettings.count)}start()};
+$('back').onclick=()=>{$('finish').classList.add('hidden');$('settings').classList.remove('hidden')};
+</script>
+</body>
+</html>
